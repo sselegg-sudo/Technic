@@ -637,9 +637,23 @@ async function loadEquipment(){
   EQUIPMENT = data.map(mapEquipmentRow);
 }
 
+async function loadNotifySettings(){
+  const { data, error } = await sb.from('notify_settings').select('*').eq('id', 1).maybeSingle();
+  if(error){ console.error(error); return; }
+  if(data){
+    notifySettings = {
+      token: data.telegram_token || "",
+      chatId: data.telegram_chat_id || "",
+      notifyAdd: data.notify_add,
+      notifyTransfer: data.notify_transfer,
+      notifyDelete: data.notify_delete,
+    };
+  }
+}
+
 async function init(){
   document.getElementById('listContainer').innerHTML = '<div class="empty">Завантаження даних…</div>';
-  await Promise.all([loadWarehouses(), loadEquipment()]);
+  await Promise.all([loadWarehouses(), loadEquipment(), loadNotifySettings()]);
   render();
 }
 
@@ -1341,14 +1355,28 @@ function closeNotifySettings(){
   document.getElementById('listScreen').style.transform = 'translateX(0)';
   document.getElementById('notifyFormScreen').style.transform = 'translateX(100%)';
 }
-function saveNotifySettings(){
+async function saveNotifySettings(){
   notifySettings.token = document.getElementById('n_token').value.trim();
   notifySettings.chatId = document.getElementById('n_chatid').value.trim();
   notifySettings.notifyAdd = document.getElementById('n_notify_add').checked;
   notifySettings.notifyTransfer = document.getElementById('n_notify_transfer').checked;
   notifySettings.notifyDelete = document.getElementById('n_notify_delete').checked;
   closeNotifySettings();
-  showToast('Налаштування збережено');
+  try{
+    const { error } = await sb.from('notify_settings').update({
+      telegram_token: notifySettings.token || null,
+      telegram_chat_id: notifySettings.chatId || null,
+      notify_add: notifySettings.notifyAdd,
+      notify_transfer: notifySettings.notifyTransfer,
+      notify_delete: notifySettings.notifyDelete,
+      updated_at: new Date().toISOString(),
+    }).eq('id', 1);
+    if(error) throw error;
+    showToast('Налаштування збережено');
+  } catch(err){
+    console.error(err);
+    showToast('Не вдалося зберегти налаштування');
+  }
 }
 function sendTestNotification(){
   notifySettings.token = document.getElementById('n_token').value.trim();
