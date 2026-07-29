@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Техніка мережі</title>
+<style>
+  :root{
+    --bg: #F2F2F7;
+    --card: #FFFFFF;
+    --text: #1C1C1E;
+    --text-secondary: #8A8A8E;
+    --text-tertiary: #C7C7CC;
+    --accent: #FF6A1A;
+    --accent-bg: #FFF1E8;
+    --separator: rgba(60,60,67,0.12);
+    --green-bg:#E7F8EE; --green-text:#1E9E4C;
+    --amber-bg:#FFF4E0; --amber-text:#B27B0A;
+    --gray-bg:#EFEFF1; --gray-text:#8A8A8E;
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  body{margin:0; background:#0b0b0c; display:flex; justify-content:center; padding:24px 0;}
+
+  .device{
+    width:390px; height:844px;
+    background:var(--bg);
+    border-radius:55px;
+    border:10px solid #1c1c1e;
+    overflow:hidden;
+    position:relative;
+    box-shadow:0 30px 60px rgba(0,0,0,0.5);
+  }
+  .notch{
+    position:absolute; top:10px; left:50%; transform:translateX(-50%);
+    width:120px; height:28px; background:#1c1c1e; border-radius:20px; z-index:50;
+  }
+  .statusbar{
+    height:47px; display:flex; align-items:flex-end; justify-content:space-between;
+    padding:0 24px 8px; font-size:15px; font-weight:600; color:var(--text);
+    background:var(--bg); position:relative; z-index:10;
+  }
+  .homeindicator{
+    position:absolute; bottom:8px; left:50%; transform:translateX(-50%);
+    width:134px; height:5px; background:#1c1c1e; border-radius:3px; z-index:50; opacity:0.9;
+  }
+
+  .screen{
+    position:absolute; top:47px; left:0; right:0; bottom:0;
+    background:var(--bg);
+    transition: transform 0.32s cubic-bezier(0.32,0.72,0,1);
+  }
+
+  .navbar{
+    padding:6px 16px 10px;
+    background:rgba(242,242,247,0.94);
+    backdrop-filter:blur(20px);
+    position:sticky; top:0; z-index:5;
+  }
+  .navbar-back{
+    display:flex; align-items:center; gap:2px; color:var(--accent);
+    font-size:17px; padding:6px 0 4px; cursor:pointer; width:fit-content;
+  }
+  .navbar-back svg{width:12px; height:20px;}
+  .navtitle{font-size:34px; font-weight:700; color:var(--text); letter-spacing:-0.4px; padding:2px 2px 8px;}
+  .navtitle-small{font-size:17px; font-weight:600; color:var(--text); text-align:center; padding:6px 0;}
+
+  .search{
+    display:flex; align-items:center; gap:6px;
+    background:rgba(118,118,128,0.12); border-radius:10px;
+    padding:8px 10px; margin:2px 2px 10px;
+  }
+  .search input{
+    border:none; background:none; outline:none; font-size:17px; color:var(--text); flex:1;
+    font-family:inherit;
+  }
+  .search input::placeholder{color:var(--text-secondary);}
+  .search svg{width:16px; height:16px; color:var(--text-secondary); flex-shrink:0;}
+
+  .filter-select-btn{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--card); border:1px solid var(--separator); border-radius:10px;
+    padding:10px 12px; font-size:14px; font-weight:500; color:var(--text); margin:2px 2px 4px;
+  }
+  .filter-select-btn .pin{color:var(--accent); flex-shrink:0;}
+  .filter-select-btn svg{width:15px; height:15px;}
+  .filter-select-btn .chev{color:var(--text-tertiary); transition:transform 0.2s;}
+  .filter-dropdown{
+    position:absolute; top:calc(100% + 6px); left:2px; right:2px;
+    background:var(--card); border-radius:12px; box-shadow:0 10px 28px rgba(0,0,0,0.14);
+    overflow:hidden; z-index:20; max-height:0; opacity:0; pointer-events:none; transition:all 0.2s;
+  }
+  .filter-dropdown.open{max-height:280px; opacity:1; pointer-events:auto; overflow-y:auto;}
+  .filter-dropdown-item{padding:12px 14px; font-size:14px; color:var(--text); border-bottom:1px solid var(--separator);}
+  .filter-dropdown-item:last-child{border-bottom:none;}
+  .filter-dropdown-item.active{color:var(--accent); font-weight:600; background:var(--accent-bg);}
+
+  .list{ padding:6px 16px 24px; overflow-y:auto; height:calc(100% - 0px); }
+  .list::-webkit-scrollbar{display:none;}
+
+  .card{
+    display:flex; gap:12px; background:var(--card); border-radius:16px;
+    padding:12px; margin-bottom:10px; align-items:center;
+    box-shadow:0 1px 2px rgba(0,0,0,0.03);
+  }
+  .card:active{ background:#F7F7F9; }
+  .thumb{
+    width:64px; height:64px; border-radius:12px; flex-shrink:0;
+    background:linear-gradient(135deg,#EFEFF4,#E3E3EA);
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  .thumb svg{width:26px; height:26px; color:#AEAEB2;}
+  .thumb img{width:100%; height:100%; object-fit:cover;}
+  .thumb.lg{width:100%; height:200px; border-radius:20px;}
+  .thumb.lg svg{width:48px; height:48px;}
+
+  .card-body{flex:1; min-width:0;}
+  .card-title{font-size:15px; font-weight:600; color:var(--text); margin:0 0 2px; line-height:1.3;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .card-desc{font-size:13px; color:var(--text-secondary); margin:0 0 6px; line-height:1.35;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .card-meta{display:flex; align-items:center; gap:4px; font-size:12px; color:var(--text-tertiary);}
+  .card-meta svg{width:11px; height:11px;}
+  .chevron{width:8px; height:14px; color:var(--text-tertiary); flex-shrink:0;}
+
+  .empty{text-align:center; color:var(--text-secondary); font-size:14px; padding:60px 20px;}
+
+  /* Detail screen */
+  .detail-content{padding:0 16px 24px;}
+  .badge{
+    display:inline-block; font-size:12px; font-weight:600; padding:4px 10px; border-radius:8px;
+  }
+  .detail-title{font-size:22px; font-weight:700; color:var(--text); margin:14px 0 6px; line-height:1.25;}
+  .detail-desc{font-size:15px; color:var(--text-secondary); line-height:1.5; margin:0 0 18px;}
+
+  .info-row{
+    display:flex; align-items:center; gap:10px; background:var(--card);
+    border-radius:14px; padding:12px 14px; margin-bottom:18px;
+  }
+  .info-icon{
+    width:34px; height:34px; border-radius:9px; background:var(--accent-bg);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .info-icon svg{width:16px; height:16px; color:var(--accent);}
+  .info-label{font-size:12px; color:var(--text-tertiary); margin:0 0 1px;}
+  .info-value{font-size:15px; font-weight:600; color:var(--text); margin:0;}
+
+  .btn-primary{
+    width:100%; background:var(--accent); color:#fff; border:none; border-radius:14px;
+    padding:15px; font-size:16px; font-weight:600; font-family:inherit;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn-primary:active{opacity:0.85;}
+  .btn-primary svg{width:16px; height:16px;}
+
+  .btn-row{display:flex; gap:10px; margin-bottom:10px;}
+  .btn-flex{
+    flex:1; border-radius:14px; padding:14px 8px; font-size:15px; font-weight:600;
+    font-family:inherit; display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .btn-flex svg{width:15px; height:15px; flex-shrink:0;}
+  .btn-flex.primary{background:var(--accent); color:#fff; border:none;}
+  .btn-flex.primary:active{opacity:0.85;}
+  .btn-flex.secondary{background:var(--card); color:var(--accent); border:1.5px solid var(--accent);}
+  .btn-flex.secondary:active{background:var(--accent-bg);}
+
+  /* History */
+  .history-section{margin-bottom:18px;}
+  .history-toggle{
+    display:flex; align-items:center; justify-content:space-between; background:var(--card);
+    border-radius:14px; padding:13px 14px; font-size:14px; font-weight:500; color:var(--text); cursor:pointer;
+  }
+  .history-toggle svg{width:16px; height:16px; flex-shrink:0;}
+  .history-toggle .chev{color:var(--text-tertiary); transition:transform 0.2s;}
+  .history-list{max-height:0; overflow:hidden; transition:max-height 0.28s ease;}
+  .history-list.open{max-height:3000px; margin-top:8px;}
+  .history-item{background:var(--card); border-radius:14px; padding:12px 14px; margin-bottom:8px;}
+  .history-item:last-child{margin-bottom:0;}
+  .history-item-date{font-size:13px; font-weight:600; color:var(--text); margin:0 0 6px;}
+  .history-item-row{font-size:13px; color:var(--text-secondary); margin:0 0 2px; display:flex; justify-content:space-between; gap:8px;}
+  .history-item-works{font-size:13px; color:var(--text); margin:0 0 6px; line-height:1.4;}
+  .history-item-comment{font-size:13px; color:var(--text-secondary); font-style:italic; margin:6px 0 0; line-height:1.4;}
+  .history-photo{width:100%; height:120px; border-radius:10px; object-fit:cover; margin-top:8px; display:block;}
+  .history-empty{font-size:13px; color:var(--text-secondary); padding:16px 4px; text-align:center;}
+
+  /* Sheet */
+  .sheet-overlay{
+    position:absolute; inset:0; background:rgba(0,0,0,0.35);
+    display:flex; align-items:flex-end; z-index:40; opacity:0; pointer-events:none;
+    transition:opacity 0.25s;
+  }
+  .sheet-overlay.open{opacity:1; pointer-events:auto;}
+  .sheet{
+    width:100%; background:var(--bg); border-radius:20px 20px 0 0;
+    padding:8px 16px 34px; transform:translateY(100%); transition:transform 0.32s cubic-bezier(0.32,0.72,0,1);
+    max-height:650px; overflow-y:auto; box-sizing:border-box;
+  }
+  .sheet-overlay.open .sheet{transform:translateY(0);}
+  .sheet-handle{width:36px; height:5px; background:#D0D0D4; border-radius:3px; margin:6px auto 14px;}
+  .sheet-title{font-size:17px; font-weight:700; color:var(--text); margin:0 0 2px;}
+  .sheet-sub{font-size:13px; color:var(--text-secondary); margin:0 0 16px;}
+  .sheet-label{font-size:12px; color:var(--text-tertiary); margin:0 0 8px; text-transform:uppercase; letter-spacing:0.3px;}
+
+  .option{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--card); border-radius:12px; padding:13px 14px; margin-bottom:8px;
+    font-size:15px; color:var(--text); border:1.5px solid transparent;
+  }
+  .option.selected{border-color:var(--accent); background:var(--accent-bg); color:var(--accent); font-weight:600;}
+  .option svg{width:16px; height:16px; color:var(--accent);}
+
+  .sheet-actions{display:flex; gap:10px; margin-top:14px;}
+  .btn-secondary{
+    flex:1; background:rgba(118,118,128,0.12); color:var(--text); border:none; border-radius:12px;
+    padding:13px; font-size:15px; font-weight:600; font-family:inherit;
+  }
+  .btn-confirm{flex:1; background:var(--accent); color:#fff; border:none; border-radius:12px;
+    padding:13px; font-size:15px; font-weight:600; font-family:inherit;}
+  .btn-confirm:disabled{background:#E3E3E8; color:var(--text-tertiary);}
+
+  .success-view{padding:30px 10px 10px; text-align:center;}
+  .success-icon{
+    width:52px; height:52px; border-radius:50%; background:var(--green-bg);
+    display:flex; align-items:center; justify-content:center; margin:0 auto 12px;
+  }
+  .success-icon svg{width:24px; height:24px; color:var(--green-text);}
+  .success-text{font-size:15px; font-weight:600; color:var(--text);}
+
+  .toast{
+    position:absolute; top:56px; left:50%; transform:translateX(-50%) translateY(-20px);
+    background:rgba(28,28,30,0.92); color:#fff; font-size:13px; font-weight:500;
+    padding:10px 16px; border-radius:14px; z-index:60; opacity:0; transition:all 0.3s;
+    display:flex; align-items:center; gap:6px; white-space:nowrap;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .toast svg{width:14px; height:14px; color:var(--green-text);}
+
+  /* Nav bar action buttons (+, back, cancel/save) */
+  .navbar-row{display:flex; align-items:flex-end; justify-content:space-between;}
+  .navbar-row .fab-plus{margin-bottom:10px;}
+  .navbar-action{
+    font-size:17px; color:var(--accent); font-weight:400; padding:6px 2px; cursor:pointer;
+  }
+  .navbar-action.bold{font-weight:600;}
+  .navbar-action.disabled{color:var(--text-tertiary); pointer-events:none;}
+  .fab-plus{
+    width:30px; height:30px; border-radius:50%; background:var(--accent); color:#fff;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .fab-plus svg{width:16px; height:16px;}
+
+  /* Detail extra info grid */
+  .info-grid{
+    background:var(--card); border-radius:14px; overflow:hidden; margin-bottom:18px;
+  }
+  .info-grid-row{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:12px 14px; border-bottom:1px solid var(--separator);
+  }
+  .info-grid-row:last-child{border-bottom:none;}
+  .info-grid-label{display:flex; align-items:center; gap:8px; font-size:14px; color:var(--text-secondary);}
+  .info-grid-label svg{width:16px; height:16px; color:var(--text-tertiary); flex-shrink:0;}
+  .info-grid-value{font-size:14px; font-weight:600; color:var(--text); text-align:right;}
+
+  .btn-danger{
+    width:100%; background:var(--card); color:#FF3B30; border:none; border-radius:14px;
+    padding:15px; font-size:16px; font-weight:600; font-family:inherit; margin-top:10px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn-danger:active{background:#FBEAE9;}
+  .btn-danger svg{width:16px; height:16px;}
+
+  /* Form screen */
+  .form-section-label{
+    font-size:13px; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.3px;
+    margin:18px 2px 8px;
+  }
+  .form-group{background:var(--card); border-radius:14px; overflow:hidden;}
+  .form-row{
+    display:flex; align-items:center; gap:10px; padding:11px 14px; border-bottom:1px solid var(--separator);
+  }
+  .form-row:last-child{border-bottom:none;}
+  .form-row label{font-size:15px; color:var(--text); width:118px; flex-shrink:0;}
+  .form-row input, .form-row select, .form-row textarea{
+    flex:1; border:none; outline:none; font-size:15px; color:var(--text); background:none;
+    font-family:inherit; text-align:right; min-width:0;
+  }
+  .form-row select{-webkit-appearance:none; appearance:none; text-align:right; direction:rtl;}
+  .form-row textarea{resize:none; text-align:left; direction:ltr; padding-top:2px;}
+  .form-row input::placeholder, .form-row textarea::placeholder{color:var(--text-tertiary);}
+
+  /* Hamburger + side menu */
+  .hamburger{
+    width:30px; height:30px; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; margin:2px 0 4px -4px; cursor:pointer;
+  }
+  .hamburger svg{width:22px; height:22px; color:var(--text);}
+  .menu-overlay{
+    position:absolute; inset:0; background:rgba(0,0,0,0.35); z-index:45;
+    opacity:0; pointer-events:none; transition:opacity 0.25s;
+  }
+  .menu-overlay.open{opacity:1; pointer-events:auto;}
+  .menu-panel{
+    width:260px; height:100%; background:var(--bg); box-shadow:2px 0 24px rgba(0,0,0,0.18);
+    transform:translateX(-100%); transition:transform 0.32s cubic-bezier(0.32,0.72,0,1);
+    padding:64px 16px 20px; overflow-y:auto;
+  }
+  .menu-overlay.open .menu-panel{transform:translateX(0);}
+  .menu-header{font-size:20px; font-weight:700; color:var(--text); margin:0 6px 16px;}
+  .menu-item{
+    display:flex; align-items:center; gap:12px; padding:13px 10px; border-radius:12px;
+    font-size:15px; color:var(--text); font-weight:500; cursor:pointer;
+  }
+  .menu-item:active{background:rgba(118,118,128,0.14);}
+  .menu-item svg{width:20px; height:20px; color:var(--accent); flex-shrink:0;}
+
+  /* Photo picker */
+  .photo-picker{
+    width:96px; height:96px; border-radius:18px; flex-shrink:0; position:relative;
+    background:linear-gradient(135deg,#EFEFF4,#E3E3EA);
+    display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer;
+  }
+  .photo-picker svg{width:34px; height:34px; color:#AEAEB2;}
+  .photo-picker img{width:100%; height:100%; object-fit:cover;}
+  .photo-picker .cam-badge{
+    position:absolute; bottom:4px; right:4px; width:26px; height:26px; border-radius:50%;
+    background:var(--accent); display:flex; align-items:center; justify-content:center;
+    border:2px solid var(--bg);
+  }
+  .photo-picker .cam-badge svg{width:13px; height:13px; color:#fff;}
+
+  /* Settings toggle row */
+  .toggle-row{display:flex; align-items:center; justify-content:space-between; padding:11px 14px; border-bottom:1px solid var(--separator);}
+  .toggle-row:last-child{border-bottom:none;}
+  .toggle-row label{font-size:15px; color:var(--text);}
+  .switch{position:relative; width:46px; height:28px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0;}
+  .switch .track{position:absolute; inset:0; background:#D0D0D4; border-radius:16px; transition:background 0.2s; cursor:pointer;}
+  .switch .thumb-dot{position:absolute; top:2px; left:2px; width:24px; height:24px; background:#fff; border-radius:50%; transition:transform 0.2s; box-shadow:0 1px 3px rgba(0,0,0,0.2);}
+  .switch input:checked + .track{background:var(--accent);}
+  .switch input:checked + .track .thumb-dot{transform:translateX(18px);}
+  .settings-hint{font-size:12px; color:var(--text-tertiary); margin:8px 4px 0; line-height:1.4;}
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="notch"></div>
+  <div class="statusbar">
+    <span>9:41</span>
+    <span style="display:flex; gap:5px; align-items:center;">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="none"><rect x="0" y="6" width="3" height="6" rx="0.5" fill="#1C1C1E"/><rect x="5" y="4" width="3" height="8" rx="0.5" fill="#1C1C1E"/><rect x="10" y="2" width="3" height="10" rx="0.5" fill="#1C1C1E"/><rect x="15" y="0" width="3" height="12" rx="0.5" fill="#1C1C1E"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 2C10.5 2 12.7 3 14.3 4.6L13.2 5.7C11.9 4.4 10 3.5 8 3.5C6 3.5 4.1 4.4 2.8 5.7L1.7 4.6C3.3 3 5.5 2 8 2Z" fill="#1C1C1E"/><path d="M8 5.5C9.4 5.5 10.7 6.1 11.6 7l-1.1 1.1C9.8 7.4 8.9 7 8 7s-1.8 0.4-2.5 1.1L4.4 7c0.9-0.9 2.2-1.5 3.6-1.5Z" fill="#1C1C1E"/><circle cx="8" cy="10" r="1.3" fill="#1C1C1E"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="2.5" stroke="#1C1C1E" opacity="0.4"/><rect x="2" y="2" width="18" height="8" rx="1.5" fill="#1C1C1E"/><rect x="22.5" y="4" width="1.5" height="4" rx="0.7" fill="#1C1C1E" opacity="0.4"/></svg>
+    </span>
+  </div>
+
+  <!-- LIST SCREEN -->
+  <div class="screen" id="listScreen">
+    <div class="navbar">
+      <div class="hamburger" onclick="openMenu()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </div>
+      <div class="navtitle">Техніка мережі</div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="searchInput" placeholder="Пошук техніки" oninput="render()">
+      </div>
+      <div style="position:relative;">
+        <div class="filter-select-btn" onclick="toggleFilterDropdown()">
+          <span style="display:flex; align-items:center; gap:6px;">
+            <svg class="pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
+            <span id="filterBtnLabel">Усі склади</span>
+          </span>
+          <svg class="chev" id="filterChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <div class="filter-dropdown" id="filterDropdown"></div>
+      </div>
+    </div>
+    <div class="list" id="listContainer"></div>
+  </div>
+
+  <!-- DETAIL SCREEN -->
+  <div class="screen" id="detailScreen" style="transform:translateX(100%);">
+    <div class="navbar" style="background:var(--bg);">
+      <div class="navbar-row">
+        <div class="navbar-back" onclick="closeDetail()">
+          <svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L2 10l8 8"/></svg>
+          Склад
+        </div>
+        <div class="navbar-action" style="color:#FF3B30;" onclick="openDeleteSheet()">Видалити</div>
+      </div>
+    </div>
+    <div class="detail-content" id="detailContainer"></div>
+  </div>
+
+  <!-- ADD EQUIPMENT SCREEN -->
+  <div class="screen" id="formScreen" style="transform:translateX(100%); z-index:6;">
+    <div class="navbar" style="background:var(--bg);">
+      <div class="navbar-row">
+        <div class="navbar-action" onclick="closeAddForm()">Скасувати</div>
+        <div class="navtitle-small">Нова техніка</div>
+        <div class="navbar-action bold" id="saveFormBtn" onclick="saveNewEquipment()">Зберегти</div>
+      </div>
+    </div>
+    <div class="detail-content" style="padding-top:6px;">
+      <div class="form-section-label">Фото</div>
+      <div class="form-group" style="padding:14px; display:flex; justify-content:center;">
+        <div>
+          <div class="photo-picker" id="photoPreview" onclick="document.getElementById('f_photo').click()"></div>
+          <input type="file" id="f_photo" accept="image/*" style="display:none" onchange="handlePhotoChange(event)">
+        </div>
+      </div>
+
+      <div class="form-section-label">Основне</div>
+      <div class="form-group">
+        <div class="form-row">
+          <label>Назва</label>
+          <input id="f_name" placeholder="Наприклад, Дриль Makita" oninput="validateForm()">
+        </div>
+        <div class="form-row">
+          <label>Опис</label>
+          <textarea id="f_desc" rows="2" placeholder="Короткий опис техніки"></textarea>
+        </div>
+      </div>
+
+      <div class="form-section-label">Придбання</div>
+      <div class="form-group">
+        <div class="form-row">
+          <label>Дата купівлі</label>
+          <input id="f_date" type="date">
+        </div>
+        <div class="form-row">
+          <label>Вартість, ₴</label>
+          <input id="f_cost" type="number" placeholder="0" inputmode="numeric">
+        </div>
+        <div class="form-row">
+          <label>Склад</label>
+          <select id="f_warehouse"></select>
+        </div>
+      </div>
+
+      <div class="form-section-label">Технічні дані</div>
+      <div class="form-group">
+        <div class="form-row">
+          <label>Серійний номер</label>
+          <input id="f_serial" placeholder="SN-000000">
+        </div>
+        <div class="form-row">
+          <label>Пробіг</label>
+          <input id="f_mileage" placeholder="Наприклад, 320 год">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD WAREHOUSE SCREEN -->
+  <div class="screen" id="warehouseFormScreen" style="transform:translateX(100%); z-index:6;">
+    <div class="navbar" style="background:var(--bg);">
+      <div class="navbar-row">
+        <div class="navbar-action" onclick="closeAddWarehouseForm()">Скасувати</div>
+        <div class="navtitle-small">Новий склад</div>
+        <div class="navbar-action bold disabled" id="saveWarehouseBtn" onclick="saveNewWarehouse()">Зберегти</div>
+      </div>
+    </div>
+    <div class="detail-content" style="padding-top:6px;">
+      <div class="form-section-label">Основне</div>
+      <div class="form-group">
+        <div class="form-row">
+          <label>Назва складу</label>
+          <input id="w_name" placeholder="Наприклад, Склад №5" oninput="validateWarehouseForm()">
+        </div>
+        <div class="form-row">
+          <label>Місто / адреса</label>
+          <input id="w_address" placeholder="Наприклад, Дніпро">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TELEGRAM NOTIFY SETTINGS SCREEN -->
+  <div class="screen" id="notifyFormScreen" style="transform:translateX(100%); z-index:6;">
+    <div class="navbar" style="background:var(--bg);">
+      <div class="navbar-row">
+        <div class="navbar-action" onclick="closeNotifySettings()">Закрити</div>
+        <div class="navtitle-small">Сповіщення Telegram</div>
+        <div class="navbar-action bold" onclick="saveNotifySettings()">Зберегти</div>
+      </div>
+    </div>
+    <div class="detail-content" style="padding-top:6px;">
+      <div class="form-section-label">Підключення бота</div>
+      <div class="form-group">
+        <div class="form-row">
+          <label>Bot token</label>
+          <input id="n_token" placeholder="123456:AAExxxxxxxxxxxxx">
+        </div>
+        <div class="form-row">
+          <label>Chat ID</label>
+          <input id="n_chatid" placeholder="Наприклад, 123456789">
+        </div>
+      </div>
+      <p class="settings-hint">
+        Токен береш у @BotFather (команда /newbot). Chat ID дізнаєшся, написавши боту й відкривши
+        https://api.telegram.org/bot&lt;ТОКЕН&gt;/getUpdates — там буде поле "chat":{"id": ...}.
+      </p>
+
+      <div class="form-section-label">Коли надсилати</div>
+      <div class="form-group">
+        <div class="toggle-row">
+          <label>Додавання техніки</label>
+          <div class="switch">
+            <input type="checkbox" id="n_notify_add" checked>
+            <label class="track" for="n_notify_add"><span class="thumb-dot"></span></label>
+          </div>
+        </div>
+        <div class="toggle-row">
+          <label>Переміщення на інший склад</label>
+          <div class="switch">
+            <input type="checkbox" id="n_notify_transfer" checked>
+            <label class="track" for="n_notify_transfer"><span class="thumb-dot"></span></label>
+          </div>
+        </div>
+        <div class="toggle-row">
+          <label>Списання (видалення)</label>
+          <div class="switch">
+            <input type="checkbox" id="n_notify_delete" checked>
+            <label class="track" for="n_notify_delete"><span class="thumb-dot"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-flex secondary" style="width:100%; margin-top:16px;" onclick="sendTestNotification()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        Надіслати тестове повідомлення
+      </button>
+    </div>
+  </div>
+
+  <!-- SIDE MENU -->
+  <div class="menu-overlay" id="menuOverlay" onclick="if(event.target===this)closeMenu()">
+    <div class="menu-panel">
+      <div class="menu-header">Меню</div>
+      <div class="menu-item" onclick="closeMenu(); openAddForm();">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Додати техніку
+      </div>
+      <div class="menu-item" onclick="closeMenu(); openAddWarehouseForm();">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg>
+        Додати склад
+      </div>
+      <div class="menu-item" onclick="closeMenu(); openNotifySettings();">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3L2 10l7 3 3 7 4-6 6-11z"/></svg>
+        Сповіщення Telegram
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSFER SHEET -->
+  <div class="sheet-overlay" id="sheetOverlay" onclick="if(event.target===this)closeSheet()">
+    <div class="sheet" id="sheetContent"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="homeindicator"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+/* ==== Supabase connection ==== */
+const SUPABASE_URL = "https://skmlxbhevldaylintvnq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_mpT_O2qtWZWwqVm_jvSzCA_95a4kgXd";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* ==== State ==== */
+let WAREHOUSES = [];   // [{id, name, created_at}]
+let EQUIPMENT = [];    // mapped equipment rows, see mapEquipmentRow()
+
+let currentFilter = "all";
+let selectedId = null;
+let transferTarget = null;
+let filterDropdownOpen = false;
+let pendingPhoto = null;
+let pendingChangePhoto = null;
+let historyOpen = false;
+let sheetMode = "transfer";
+
+let notifySettings = {
+  token: "",
+  chatId: "",
+  notifyAdd: true,
+  notifyTransfer: true,
+  notifyDelete: true,
+};
+
+const QUESTION_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.8 2.8 0 015.4.9c0 1.8-2.6 2-2.6 4" stroke-linecap="round"/><circle cx="12" cy="16.6" r="0.35" fill="currentColor" stroke="none"/></svg>';
+
+/* ==== Helpers ==== */
+function thumbHTML(item, size){
+  const cls = size === 'lg' ? 'thumb lg' : 'thumb';
+  if(item.photo){
+    return `<div class="${cls}"><img src="${item.photo}"></div>`;
+  }
+  const svg = size === 'lg' ? QUESTION_SVG.replace('width="26" height="26"','width="48" height="48"') : QUESTION_SVG;
+  return `<div class="${cls}">${svg}</div>`;
+}
+
+function formatCost(v){
+  if(v === undefined || v === null || v === "") return "—";
+  return Number(v).toLocaleString('uk-UA') + " ₴";
+}
+function formatDate(v){
+  if(!v) return "—";
+  const [y,m,d] = v.split('-');
+  return `${d}.${m}.${y}`;
+}
+function escapeHtml(s){
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\n/g,'<br>');
+}
+
+function mapEquipmentRow(row){
+  return {
+    id: row.id,
+    name: row.name,
+    desc: row.description || "Опис не додано.",
+    warehouse_id: row.warehouse_id,
+    warehouse: row.warehouses ? row.warehouses.name : "—",
+    photo: row.photo,
+    purchaseDate: row.purchase_date,
+    cost: row.cost,
+    serial: row.serial_number,
+    mileage: row.mileage,
+    _history: null,
+  };
+}
+
+/* ==== Data loading ==== */
+async function loadWarehouses(){
+  const { data, error } = await sb.from('warehouses').select('*').order('created_at');
+  if(error){ console.error(error); showToast('Помилка завантаження складів'); return; }
+  WAREHOUSES = data;
+}
+
+async function loadEquipment(){
+  const { data, error } = await sb.from('equipment').select('*, warehouses(name)').order('created_at', { ascending:false });
+  if(error){ console.error(error); showToast('Помилка завантаження техніки'); return; }
+  EQUIPMENT = data.map(mapEquipmentRow);
+}
+
+async function init(){
+  document.getElementById('listContainer').innerHTML = '<div class="empty">Завантаження даних…</div>';
+  await Promise.all([loadWarehouses(), loadEquipment()]);
+  render();
+}
+
+/* ==== Filter dropdown ==== */
+function toggleFilterDropdown(){
+  filterDropdownOpen = !filterDropdownOpen;
+  renderFilterDropdown();
+}
+
+function renderFilterDropdown(){
+  const dd = document.getElementById('filterDropdown');
+  const chevron = document.getElementById('filterChevron');
+  dd.classList.toggle('open', filterDropdownOpen);
+  chevron.style.transform = filterDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+  const opts = [{key:"all", label:"Усі склади"}, ...WAREHOUSES.map(w=>({key:w.id, label:w.name}))];
+  dd.innerHTML = opts.map(o => `<div class="filter-dropdown-item ${currentFilter===o.key?'active':''}" onclick="selectFilter('${o.key}')">${o.label}</div>`).join('');
+}
+
+function selectFilter(key){
+  currentFilter = key;
+  filterDropdownOpen = false;
+  const w = WAREHOUSES.find(x=>x.id===key);
+  document.getElementById('filterBtnLabel').textContent = key === "all" ? "Усі склади" : (w ? w.name : "Склад");
+  render();
+}
+
+/* ==== List render ==== */
+function render(){
+  renderFilterDropdown();
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const items = EQUIPMENT.filter(e => (currentFilter==="all" || e.warehouse_id===currentFilter) && e.name.toLowerCase().includes(search));
+  const list = document.getElementById('listContainer');
+  if(items.length === 0){
+    list.innerHTML = `<div class="empty">Нічого не знайдено за цим фільтром.</div>`;
+    return;
+  }
+  list.innerHTML = items.map(e => `
+    <div class="card" onclick="openDetail('${e.id}')">
+      ${thumbHTML(e, 'sm')}
+      <div class="card-body">
+        <p class="card-title">${e.name}</p>
+        <p class="card-desc">${e.desc}</p>
+        <div class="card-meta">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
+          ${e.warehouse}
+        </div>
+      </div>
+      <svg class="chevron" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"/></svg>
+    </div>
+  `).join('');
+}
+
+/* ==== History ==== */
+function renderHistoryEntries(hist){
+  if(!hist || hist.length === 0){
+    return `<div class="history-empty">Записів ще немає.</div>`;
+  }
+  return hist.map(h => `
+    <div class="history-item">
+      <p class="history-item-date">${formatDate(h.entry_date)}</p>
+      ${h.works ? `<p class="history-item-works">${escapeHtml(h.works)}</p>` : ''}
+      <div class="history-item-row"><span>Пробіг</span><span>${h.mileage || "—"}</span></div>
+      <div class="history-item-row"><span>Вартість робіт</span><span>${formatCost(h.work_cost)}</span></div>
+      ${h.comment ? `<p class="history-item-comment">${escapeHtml(h.comment)}</p>` : ''}
+      ${h.photo ? `<img class="history-photo" src="${h.photo}">` : ''}
+    </div>
+  `).join('');
+}
+
+function toggleHistory(){
+  historyOpen = !historyOpen;
+  const list = document.getElementById('historyList');
+  const chev = document.getElementById('historyChevron');
+  list.classList.toggle('open', historyOpen);
+  chev.style.transform = historyOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+}
+
+async function loadHistoryFor(item){
+  try{
+    const { data, error } = await sb.from('equipment_history')
+      .select('*')
+      .eq('equipment_id', item.id)
+      .order('entry_date', { ascending:false })
+      .order('created_at', { ascending:false });
+    if(error) throw error;
+    item._history = data;
+  } catch(err){
+    console.error(err);
+    item._history = [];
+  }
+  if(selectedId === item.id){
+    const label = document.getElementById('historyLabel');
+    const list = document.getElementById('historyList');
+    if(label) label.textContent = `Історія обслуговування${item._history.length ? ` (${item._history.length})` : ''}`;
+    if(list) list.innerHTML = renderHistoryEntries(item._history);
+  }
+}
+
+/* ==== Detail screen ==== */
+function buildDetailTemplate(e){
+  return `
+    ${thumbHTML(e, 'lg')}
+    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+      <div class="detail-title">${e.name}</div>
+    </div>
+    <p class="detail-desc" style="margin-top:10px;">${e.desc}</p>
+
+    <div class="info-row">
+      <div class="info-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
+      </div>
+      <div>
+        <p class="info-label">Поточний склад</p>
+        <p class="info-value" id="currentWarehouseLabel">${e.warehouse}</p>
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-grid-row">
+        <div class="info-grid-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+          Дата купівлі
+        </div>
+        <div class="info-grid-value">${formatDate(e.purchaseDate)}</div>
+      </div>
+      <div class="info-grid-row">
+        <div class="info-grid-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.5c.6.6 1.5 1 2.5 1 1.7 0 3-1 3-2.3s-1.3-1.9-3-2.4c-1.7-.5-3-1.1-3-2.4 0-1.3 1.3-2.3 3-2.3 1 0 1.9.4 2.5 1M12 6.5v11"/></svg>
+          Вартість
+        </div>
+        <div class="info-grid-value">${formatCost(e.cost)}</div>
+      </div>
+      <div class="info-grid-row">
+        <div class="info-grid-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="1.2"/><rect x="3" y="14" width="18" height="6" rx="1.2"/><path d="M7 7h.01M7 17h.01"/></svg>
+          Серійний номер
+        </div>
+        <div class="info-grid-value">${e.serial || "—"}</div>
+      </div>
+      <div class="info-grid-row">
+        <div class="info-grid-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 1.5"/></svg>
+          Пробіг
+        </div>
+        <div class="info-grid-value">${e.mileage || "—"}</div>
+      </div>
+    </div>
+
+    <div class="history-section">
+      <div class="history-toggle" onclick="toggleHistory()">
+        <span style="display:flex; align-items:center; gap:8px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+          <span id="historyLabel">Історія обслуговування${e._history ? (e._history.length ? ` (${e._history.length})` : '') : ''}</span>
+        </span>
+        <svg class="chev" id="historyChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="history-list" id="historyList">
+        ${e._history ? renderHistoryEntries(e._history) : '<div class="history-empty">Завантаження…</div>'}
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-flex primary" onclick="openSheet()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        Перемістити
+      </button>
+      <button class="btn-flex secondary" onclick="openChangeSheet()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Зміни
+      </button>
+    </div>
+    <button class="btn-danger" onclick="openDeleteSheet()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6"/></svg>
+      Видалити техніку
+    </button>
+  `;
+}
+
+async function openDetail(id){
+  selectedId = id;
+  historyOpen = false;
+  const e = EQUIPMENT.find(x => x.id === id);
+  if(!e) return;
+  document.getElementById('detailContainer').innerHTML = buildDetailTemplate(e);
+  document.getElementById('listScreen').style.transform = 'translateX(-30%)';
+  document.getElementById('detailScreen').style.transform = 'translateX(0)';
+  await loadHistoryFor(e);
+}
+
+function closeDetail(){
+  document.getElementById('listScreen').style.transform = 'translateX(0)';
+  document.getElementById('detailScreen').style.transform = 'translateX(100%)';
+  selectedId = null;
+}
+
+/* ==== Bottom sheet (transfer / delete / change) ==== */
+function openSheet(){
+  sheetMode = 'transfer';
+  transferTarget = null;
+  renderSheet();
+  document.getElementById('sheetOverlay').classList.add('open');
+}
+function openDeleteSheet(){
+  sheetMode = 'delete';
+  renderSheet();
+  document.getElementById('sheetOverlay').classList.add('open');
+}
+function openChangeSheet(){
+  sheetMode = 'change';
+  pendingChangePhoto = null;
+  renderSheet();
+  document.getElementById('c_date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('sheetOverlay').classList.add('open');
+}
+function closeSheet(){
+  document.getElementById('sheetOverlay').classList.remove('open');
+}
+
+function renderSheet(){
+  const e = EQUIPMENT.find(x=>x.id===selectedId);
+
+  if(sheetMode === 'delete'){
+    document.getElementById('sheetContent').innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Видалити техніку?</div>
+      <div class="sheet-sub">${e.name} буде остаточно видалено зі списку. Цю дію не можна скасувати.</div>
+      <div class="sheet-actions">
+        <button class="btn-secondary" onclick="closeSheet()">Скасувати</button>
+        <button class="btn-confirm" style="background:#FF3B30;" onclick="confirmDelete()">Видалити</button>
+      </div>
+    `;
+    return;
+  }
+
+  if(sheetMode === 'change'){
+    document.getElementById('sheetContent').innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Зміни / обслуговування</div>
+      <div class="sheet-sub">${e.name}</div>
+
+      <div class="sheet-label">Фото</div>
+      <div style="display:flex; justify-content:center; margin-bottom:14px;">
+        <div>
+          <div class="photo-picker" id="changePhotoPreview" onclick="document.getElementById('c_photo').click()"></div>
+          <input type="file" id="c_photo" accept="image/*" style="display:none" onchange="handleChangePhotoChange(event)">
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:14px;">
+        <div class="form-row">
+          <label>Дата</label>
+          <input id="c_date" type="date">
+        </div>
+        <div class="form-row">
+          <label>Пробіг</label>
+          <input id="c_mileage" placeholder="Наприклад, 460 год">
+        </div>
+        <div class="form-row">
+          <label>Вартість робіт, ₴</label>
+          <input id="c_cost" type="number" placeholder="0" inputmode="numeric">
+        </div>
+      </div>
+
+      <div class="sheet-label">Перелік робіт</div>
+      <textarea id="c_works" rows="3" placeholder="Що було зроблено..." style="width:100%; box-sizing:border-box; background:var(--card); border:none; border-radius:12px; padding:12px 14px; font-size:15px; color:var(--text); font-family:inherit; resize:none; margin-bottom:12px;"></textarea>
+
+      <div class="sheet-label">Коментар (необов'язково)</div>
+      <textarea id="c_comment" rows="2" placeholder="Додаткові нотатки" style="width:100%; box-sizing:border-box; background:var(--card); border:none; border-radius:12px; padding:12px 14px; font-size:15px; color:var(--text); font-family:inherit; resize:none; margin-bottom:14px;"></textarea>
+
+      <div class="sheet-actions">
+        <button class="btn-secondary" onclick="closeSheet()">Скасувати</button>
+        <button class="btn-confirm" onclick="confirmChange()">Зберегти</button>
+      </div>
+    `;
+    renderChangePhotoPreview();
+    return;
+  }
+
+  const options = WAREHOUSES.filter(w => w.id !== e.warehouse_id);
+  document.getElementById('sheetContent').innerHTML = `
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Перемістити техніку</div>
+    <div class="sheet-sub">${e.name}</div>
+    <div class="sheet-label">Склад призначення</div>
+    ${options.map(w => `
+      <div class="option ${transferTarget===w.id?'selected':''}" onclick="selectTarget('${w.id}')">
+        ${w.name}
+        ${transferTarget===w.id ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>' : ''}
+      </div>
+    `).join('')}
+    <div class="sheet-actions">
+      <button class="btn-secondary" onclick="closeSheet()">Скасувати</button>
+      <button class="btn-confirm" id="confirmBtn" ${!transferTarget?'disabled':''} onclick="confirmTransfer()">Підтвердити</button>
+    </div>
+  `;
+}
+
+function selectTarget(id){
+  transferTarget = id;
+  renderSheet();
+}
+
+async function confirmTransfer(){
+  if(!transferTarget) return;
+  const e = EQUIPMENT.find(x=>x.id===selectedId);
+  if(!e) return;
+  const fromName = e.warehouse;
+  const targetWarehouse = WAREHOUSES.find(w=>w.id===transferTarget);
+  closeSheet();
+  try{
+    const { error } = await sb.from('equipment').update({ warehouse_id: transferTarget }).eq('id', e.id);
+    if(error) throw error;
+    e.warehouse_id = transferTarget;
+    e.warehouse = targetWarehouse ? targetWarehouse.name : e.warehouse;
+    const label = document.getElementById('currentWarehouseLabel');
+    if(label) label.textContent = e.warehouse;
+    showToast(`Переміщено на ${e.warehouse}`);
+    notifyEquipmentTransferred(e, fromName, e.warehouse);
+    render();
+  } catch(err){
+    console.error(err);
+    showToast('Не вдалося перемістити техніку');
+  }
+}
+
+async function confirmDelete(){
+  const e = EQUIPMENT.find(x => x.id === selectedId);
+  const idToDelete = selectedId;
+  closeSheet();
+  closeDetail();
+  try{
+    const { error } = await sb.from('equipment').delete().eq('id', idToDelete);
+    if(error) throw error;
+    EQUIPMENT = EQUIPMENT.filter(x => x.id !== idToDelete);
+    showToast('Техніку видалено');
+    if(e) notifyEquipmentDeleted(e);
+    render();
+  } catch(err){
+    console.error(err);
+    showToast('Не вдалося видалити техніку');
+  }
+}
+
+function showToast(text){
+  const t = document.getElementById('toast');
+  t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> ${text}`;
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+function renderChangePhotoPreview(){
+  const el = document.getElementById('changePhotoPreview');
+  if(!el) return;
+  if(pendingChangePhoto){
+    el.innerHTML = `<img src="${pendingChangePhoto}">`;
+  } else {
+    el.innerHTML = QUESTION_SVG.replace('width="26" height="26"','width="34" height="34"') +
+      `<div class="cam-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg></div>`;
+  }
+}
+
+function handleChangePhotoChange(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    pendingChangePhoto = ev.target.result;
+    renderChangePhotoPreview();
+  };
+  reader.readAsDataURL(file);
+}
+
+async function confirmChange(){
+  const e = EQUIPMENT.find(x=>x.id===selectedId);
+  if(!e) return;
+  const record = {
+    equipment_id: e.id,
+    entry_date: document.getElementById('c_date').value || new Date().toISOString().slice(0,10),
+    mileage: document.getElementById('c_mileage').value.trim() || null,
+    work_cost: document.getElementById('c_cost').value || null,
+    works: document.getElementById('c_works').value.trim() || null,
+    comment: document.getElementById('c_comment').value.trim() || null,
+    photo: pendingChangePhoto,
+  };
+  closeSheet();
+  try{
+    const { error } = await sb.from('equipment_history').insert(record);
+    if(error) throw error;
+    showToast('Зміни збережено');
+    e._history = null;
+    await openDetail(selectedId);
+  } catch(err){
+    console.error(err);
+    showToast('Не вдалося зберегти зміни');
+  }
+}
+
+/* ==== Side menu ==== */
+function openMenu(){ document.getElementById('menuOverlay').classList.add('open'); }
+function closeMenu(){ document.getElementById('menuOverlay').classList.remove('open'); }
+
+/* ==== Photo picker (add equipment) ==== */
+function renderPhotoPreview(){
+  const el = document.getElementById('photoPreview');
+  if(pendingPhoto){
+    el.innerHTML = `<img src="${pendingPhoto}">`;
+  } else {
+    el.innerHTML = QUESTION_SVG.replace('width="26" height="26"','width="34" height="34"') +
+      `<div class="cam-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg></div>`;
+  }
+}
+
+function handlePhotoChange(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    pendingPhoto = ev.target.result;
+    renderPhotoPreview();
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ==== Add equipment form ==== */
+function openAddForm(){
+  document.getElementById('f_name').value = "";
+  document.getElementById('f_desc').value = "";
+  document.getElementById('f_date').value = "";
+  document.getElementById('f_cost').value = "";
+  document.getElementById('f_serial').value = "";
+  document.getElementById('f_mileage').value = "";
+  document.getElementById('f_photo').value = "";
+  pendingPhoto = null;
+  renderPhotoPreview();
+  const wSel = document.getElementById('f_warehouse');
+  wSel.innerHTML = WAREHOUSES.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+  document.getElementById('listScreen').style.transform = 'translateX(-30%)';
+  document.getElementById('formScreen').style.transform = 'translateX(0)';
+  validateForm();
+}
+
+function closeAddForm(){
+  document.getElementById('listScreen').style.transform = 'translateX(0)';
+  document.getElementById('formScreen').style.transform = 'translateX(100%)';
+}
+
+function validateForm(){
+  const name = document.getElementById('f_name').value.trim();
+  const btn = document.getElementById('saveFormBtn');
+  if(name){ btn.classList.remove('disabled'); } else { btn.classList.add('disabled'); }
+}
+
+async function saveNewEquipment(){
+  const name = document.getElementById('f_name').value.trim();
+  if(!name) return;
+  const payload = {
+    name,
+    description: document.getElementById('f_desc').value.trim() || null,
+    warehouse_id: document.getElementById('f_warehouse').value || null,
+    photo: pendingPhoto,
+    purchase_date: document.getElementById('f_date').value || null,
+    cost: document.getElementById('f_cost').value || null,
+    serial_number: document.getElementById('f_serial').value.trim() || null,
+    mileage: document.getElementById('f_mileage').value.trim() || null,
+  };
+  closeAddForm();
+  try{
+    const { data, error } = await sb.from('equipment').insert(payload).select('*, warehouses(name)').single();
+    if(error) throw error;
+    const item = mapEquipmentRow(data);
+    EQUIPMENT.unshift(item);
+    showToast('Техніку додано');
+    notifyEquipmentAdded(item);
+    render();
+  } catch(err){
+    console.error(err);
+    showToast('Не вдалося додати техніку');
+  }
+}
+
+/* ==== Add warehouse form ==== */
+function openAddWarehouseForm(){
+  document.getElementById('w_name').value = "";
+  document.getElementById('w_address').value = "";
+  document.getElementById('listScreen').style.transform = 'translateX(-30%)';
+  document.getElementById('warehouseFormScreen').style.transform = 'translateX(0)';
+  validateWarehouseForm();
+}
+
+function closeAddWarehouseForm(){
+  document.getElementById('listScreen').style.transform = 'translateX(0)';
+  document.getElementById('warehouseFormScreen').style.transform = 'translateX(100%)';
+}
+
+function validateWarehouseForm(){
+  const name = document.getElementById('w_name').value.trim();
+  const btn = document.getElementById('saveWarehouseBtn');
+  if(name){ btn.classList.remove('disabled'); } else { btn.classList.add('disabled'); }
+}
+
+async function saveNewWarehouse(){
+  const name = document.getElementById('w_name').value.trim();
+  if(!name) return;
+  const address = document.getElementById('w_address').value.trim();
+  const fullName = address ? `${name} · ${address}` : name;
+  closeAddWarehouseForm();
+  try{
+    const { data, error } = await sb.from('warehouses').insert({ name: fullName }).select().single();
+    if(error) throw error;
+    WAREHOUSES.push(data);
+    showToast('Склад додано');
+    render();
+  } catch(err){
+    console.error(err);
+    showToast('Не вдалося додати склад (можливо, така назва вже є)');
+  }
+}
+
+/* ==== Telegram notifications ==== */
+async function sendTelegramMessage(text){
+  if(!notifySettings.token || !notifySettings.chatId){
+    console.warn('Telegram не налаштовано: відсутній token або chat_id.');
+    return;
+  }
+  try{
+    const res = await fetch(`https://api.telegram.org/bot${notifySettings.token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: notifySettings.chatId, text, parse_mode: 'HTML' })
+    });
+    const data = await res.json();
+    if(!data.ok){
+      console.error('Telegram API помилка:', data.description);
+      showToast('Не вдалося надіслати сповіщення в Telegram');
+    }
+  } catch(err){
+    console.error('Помилка мережі при відправці в Telegram:', err);
+    showToast('Немає з’єднання з Telegram');
+  }
+}
+
+function notifyEquipmentAdded(item){
+  if(!notifySettings.notifyAdd) return;
+  sendTelegramMessage(`➕ <b>Додано техніку</b>\n${item.name}\nСклад: ${item.warehouse}`);
+}
+function notifyEquipmentTransferred(item, fromWarehouse, toWarehouse){
+  if(!notifySettings.notifyTransfer) return;
+  sendTelegramMessage(`🔄 <b>Переміщення техніки</b>\n${item.name}\n${fromWarehouse} → ${toWarehouse}`);
+}
+function notifyEquipmentDeleted(item){
+  if(!notifySettings.notifyDelete) return;
+  sendTelegramMessage(`🗑 <b>Списано техніку</b>\n${item.name}\nСклад: ${item.warehouse}`);
+}
+
+function openNotifySettings(){
+  document.getElementById('n_token').value = notifySettings.token;
+  document.getElementById('n_chatid').value = notifySettings.chatId;
+  document.getElementById('n_notify_add').checked = notifySettings.notifyAdd;
+  document.getElementById('n_notify_transfer').checked = notifySettings.notifyTransfer;
+  document.getElementById('n_notify_delete').checked = notifySettings.notifyDelete;
+  document.getElementById('listScreen').style.transform = 'translateX(-30%)';
+  document.getElementById('notifyFormScreen').style.transform = 'translateX(0)';
+}
+function closeNotifySettings(){
+  document.getElementById('listScreen').style.transform = 'translateX(0)';
+  document.getElementById('notifyFormScreen').style.transform = 'translateX(100%)';
+}
+function saveNotifySettings(){
+  notifySettings.token = document.getElementById('n_token').value.trim();
+  notifySettings.chatId = document.getElementById('n_chatid').value.trim();
+  notifySettings.notifyAdd = document.getElementById('n_notify_add').checked;
+  notifySettings.notifyTransfer = document.getElementById('n_notify_transfer').checked;
+  notifySettings.notifyDelete = document.getElementById('n_notify_delete').checked;
+  closeNotifySettings();
+  showToast('Налаштування збережено');
+}
+function sendTestNotification(){
+  notifySettings.token = document.getElementById('n_token').value.trim();
+  notifySettings.chatId = document.getElementById('n_chatid').value.trim();
+  sendTelegramMessage('✅ Тестове повідомлення з додатку "Техніка мережі".');
+  showToast('Надсилаю тестове повідомлення...');
+}
+
+init();
+</script>
+</body>
+</html>
