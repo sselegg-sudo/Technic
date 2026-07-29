@@ -340,6 +340,27 @@
   .switch input:checked + .track{background:var(--accent);}
   .switch input:checked + .track .thumb-dot{transform:translateX(18px);}
   .settings-hint{font-size:12px; color:var(--text-tertiary); margin:8px 4px 0; line-height:1.4;}
+
+  /* Warehouses management */
+  .warehouse-row{
+    display:flex; align-items:center; gap:12px; background:var(--card);
+    border-radius:14px; padding:12px 14px; margin-bottom:8px;
+  }
+  .warehouse-row-icon{
+    width:40px; height:40px; border-radius:10px; background:var(--accent-bg);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .warehouse-row-icon svg{width:18px; height:18px; color:var(--accent);}
+  .warehouse-row-body{flex:1; min-width:0;}
+  .warehouse-row-name{font-size:15px; font-weight:600; color:var(--text); margin:0 0 2px; line-height:1.3;}
+  .warehouse-row-count{font-size:12px; color:var(--text-tertiary); margin:0;}
+  .warehouse-row-actions{display:flex; gap:6px; flex-shrink:0;}
+  .icon-btn{
+    width:32px; height:32px; border-radius:9px; background:rgba(118,118,128,0.12);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .icon-btn svg{width:15px; height:15px; color:var(--text-secondary);}
+  .icon-btn.danger svg{color:#FF3B30;}
 </style>
 </head>
 <body>
@@ -454,28 +475,18 @@
     </div>
   </div>
 
-  <!-- ADD WAREHOUSE SCREEN -->
-  <div class="screen" id="warehouseFormScreen" style="transform:translateX(100%); z-index:6;">
+  <!-- WAREHOUSES MANAGEMENT SCREEN -->
+  <div class="screen" id="warehousesScreen" style="transform:translateX(100%); z-index:6;">
     <div class="navbar" style="background:var(--bg);">
       <div class="navbar-row">
-        <div class="navbar-action" onclick="closeAddWarehouseForm()">Скасувати</div>
-        <div class="navtitle-small">Новий склад</div>
-        <div class="navbar-action bold disabled" id="saveWarehouseBtn" onclick="saveNewWarehouse()">Зберегти</div>
-      </div>
-    </div>
-    <div class="detail-content" style="padding-top:6px;">
-      <div class="form-section-label">Основне</div>
-      <div class="form-group">
-        <div class="form-row">
-          <label>Назва складу</label>
-          <input id="w_name" placeholder="Наприклад, Склад №5" oninput="validateWarehouseForm()">
-        </div>
-        <div class="form-row">
-          <label>Місто / адреса</label>
-          <input id="w_address" placeholder="Наприклад, Дніпро">
+        <div class="navbar-action" onclick="closeWarehousesScreen()">Закрити</div>
+        <div class="navtitle-small">Склади</div>
+        <div class="navbar-action bold" onclick="openAddWarehouseSheet()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="width:18px; height:18px; vertical-align:-4px;"><path d="M12 5v14M5 12h14"/></svg>
         </div>
       </div>
     </div>
+    <div class="detail-content" style="padding-top:10px;" id="warehousesList"></div>
   </div>
 
   <!-- TELEGRAM NOTIFY SETTINGS SCREEN -->
@@ -544,9 +555,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         Додати техніку
       </div>
-      <div class="menu-item" onclick="closeMenu(); openAddWarehouseForm();">
+      <div class="menu-item" onclick="closeMenu(); openWarehousesScreen();">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg>
-        Додати склад
+        Склади
       </div>
       <div class="menu-item" onclick="closeMenu(); openNotifySettings();">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3L2 10l7 3 3 7 4-6 6-11z"/></svg>
@@ -583,6 +594,7 @@ let pendingPhoto = null;
 let pendingChangePhoto = null;
 let historyOpen = false;
 let sheetMode = "transfer";
+let editingWarehouseId = null;
 
 let notifySettings = {
   token: "",
@@ -872,6 +884,42 @@ function closeSheet(){
 function renderSheet(){
   const e = EQUIPMENT.find(x=>x.id===selectedId);
 
+  if(sheetMode === 'addWarehouse' || sheetMode === 'editWarehouse'){
+    const isEdit = sheetMode === 'editWarehouse';
+    const existing = isEdit ? WAREHOUSES.find(w => w.id === editingWarehouseId) : null;
+    document.getElementById('sheetContent').innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">${isEdit ? 'Редагувати склад' : 'Новий склад'}</div>
+      <div class="sheet-label">Назва складу</div>
+      <input id="wh_name_input" placeholder="Наприклад, Склад №5 · Дніпро" value="${existing ? existing.name.replace(/"/g,'&quot;') : ''}"
+        style="width:100%; box-sizing:border-box; background:var(--card); border:none; border-radius:12px; padding:12px 14px; font-size:15px; color:var(--text); font-family:inherit; margin-bottom:16px;"
+        oninput="validateWarehouseSheetInput()">
+      <div class="sheet-actions">
+        <button class="btn-secondary" onclick="closeSheet()">Скасувати</button>
+        <button class="btn-confirm" id="whSheetConfirmBtn" ${existing ? '' : 'disabled'} onclick="${isEdit ? 'updateWarehouseSheet()' : 'saveWarehouseSheet()'}">Зберегти</button>
+      </div>
+    `;
+    return;
+  }
+
+  if(sheetMode === 'deleteWarehouse'){
+    const w = WAREHOUSES.find(x => x.id === editingWarehouseId);
+    const count = w ? EQUIPMENT.filter(x => x.warehouse_id === w.id).length : 0;
+    document.getElementById('sheetContent').innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Видалити склад?</div>
+      <div class="sheet-sub">
+        ${w ? w.name : ''} буде видалено.
+        ${count > 0 ? `Техніка на цьому складі (${count}) залишиться без прив'язки до складу.` : ''}
+      </div>
+      <div class="sheet-actions">
+        <button class="btn-secondary" onclick="closeSheet()">Скасувати</button>
+        <button class="btn-confirm" style="background:#FF3B30;" onclick="confirmDeleteWarehouse()">Видалити</button>
+      </div>
+    `;
+    return;
+  }
+
   if(sheetMode === 'delete'){
     document.getElementById('sheetContent').innerHTML = `
       <div class="sheet-handle"></div>
@@ -1131,43 +1179,141 @@ async function saveNewEquipment(){
   }
 }
 
-/* ==== Add warehouse form ==== */
-function openAddWarehouseForm(){
-  document.getElementById('w_name').value = "";
-  document.getElementById('w_address').value = "";
+/* ==== Warehouses management screen ==== */
+function warehouseIconSVG(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg>';
+}
+
+function renderWarehousesList(){
+  const el = document.getElementById('warehousesList');
+  if(!el) return;
+  if(WAREHOUSES.length === 0){
+    el.innerHTML = `<div class="empty">Складів ще немає. Натисни "+", щоб додати перший.</div>`;
+    return;
+  }
+  el.innerHTML = WAREHOUSES.map(w => {
+    const count = EQUIPMENT.filter(e => e.warehouse_id === w.id).length;
+    return `
+      <div class="warehouse-row">
+        <div class="warehouse-row-icon">${warehouseIconSVG()}</div>
+        <div class="warehouse-row-body">
+          <p class="warehouse-row-name">${w.name}</p>
+          <p class="warehouse-row-count">${count} ${count === 1 ? 'одиниця техніки' : 'одиниць техніки'}</p>
+        </div>
+        <div class="warehouse-row-actions">
+          <div class="icon-btn" onclick="openEditWarehouseSheet('${w.id}')" aria-label="Редагувати">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </div>
+          <div class="icon-btn danger" onclick="openDeleteWarehouseSheet('${w.id}')" aria-label="Видалити">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6"/></svg>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openWarehousesScreen(){
+  renderWarehousesList();
   document.getElementById('listScreen').style.transform = 'translateX(-30%)';
-  document.getElementById('warehouseFormScreen').style.transform = 'translateX(0)';
-  validateWarehouseForm();
+  document.getElementById('warehousesScreen').style.transform = 'translateX(0)';
 }
 
-function closeAddWarehouseForm(){
+function closeWarehousesScreen(){
   document.getElementById('listScreen').style.transform = 'translateX(0)';
-  document.getElementById('warehouseFormScreen').style.transform = 'translateX(100%)';
+  document.getElementById('warehousesScreen').style.transform = 'translateX(100%)';
 }
 
-function validateWarehouseForm(){
-  const name = document.getElementById('w_name').value.trim();
-  const btn = document.getElementById('saveWarehouseBtn');
-  if(name){ btn.classList.remove('disabled'); } else { btn.classList.add('disabled'); }
+function openAddWarehouseSheet(){
+  sheetMode = 'addWarehouse';
+  editingWarehouseId = null;
+  renderSheet();
+  document.getElementById('sheetOverlay').classList.add('open');
 }
 
-async function saveNewWarehouse(){
-  const name = document.getElementById('w_name').value.trim();
+function openEditWarehouseSheet(id){
+  sheetMode = 'editWarehouse';
+  editingWarehouseId = id;
+  renderSheet();
+  document.getElementById('sheetOverlay').classList.add('open');
+}
+
+function openDeleteWarehouseSheet(id){
+  sheetMode = 'deleteWarehouse';
+  editingWarehouseId = id;
+  renderSheet();
+  document.getElementById('sheetOverlay').classList.add('open');
+}
+
+function validateWarehouseSheetInput(){
+  const name = document.getElementById('wh_name_input').value.trim();
+  const btn = document.getElementById('whSheetConfirmBtn');
+  if(!btn) return;
+  if(name){ btn.removeAttribute('disabled'); } else { btn.setAttribute('disabled','disabled'); }
+}
+
+async function saveWarehouseSheet(){
+  const input = document.getElementById('wh_name_input');
+  const name = input.value.trim();
   if(!name) return;
-  const address = document.getElementById('w_address').value.trim();
-  const fullName = address ? `${name} · ${address}` : name;
-  closeAddWarehouseForm();
+  closeSheet();
   try{
-    const { data, error } = await sb.from('warehouses').insert({ name: fullName }).select().single();
+    const { data, error } = await sb.from('warehouses').insert({ name }).select().single();
     if(error) throw error;
     WAREHOUSES.push(data);
     showToast('Склад додано');
+    renderWarehousesList();
     render();
   } catch(err){
     console.error(err);
     showToast('Не вдалося додати склад (можливо, така назва вже є)');
   }
 }
+
+async function updateWarehouseSheet(){
+  const input = document.getElementById('wh_name_input');
+  const name = input.value.trim();
+  if(!name || !editingWarehouseId) return;
+  closeSheet();
+  try{
+    const { error } = await sb.from('warehouses').update({ name }).eq('id', editingWarehouseId);
+    if(error) throw error;
+    const w = WAREHOUSES.find(x => x.id === editingWarehouseId);
+    if(w) w.name = name;
+    EQUIPMENT.forEach(e => { if(e.warehouse_id === editingWarehouseId) e.warehouse = name; });
+    showToast('Склад оновлено');
+    renderWarehousesList();
+    render();
+  } catch(err){
+    console.error(err);
+    showToast('Не вдалося оновити склад');
+  }
+}
+
+async function confirmDeleteWarehouse(){
+  if(!editingWarehouseId) return;
+  const idToDelete = editingWarehouseId;
+  closeSheet();
+  try{
+    const { error } = await sb.from('warehouses').delete().eq('id', idToDelete);
+    if(error) throw error;
+    WAREHOUSES = WAREHOUSES.filter(w => w.id !== idToDelete);
+    EQUIPMENT.forEach(e => {
+      if(e.warehouse_id === idToDelete){ e.warehouse_id = null; e.warehouse = "Без складу"; }
+    });
+    if(currentFilter === idToDelete){
+      currentFilter = "all";
+      document.getElementById('filterBtnLabel').textContent = "Усі склади";
+    }
+    showToast('Склад видалено');
+    renderWarehousesList();
+    render();
+  } catch(err){
+    console.error(err);
+    showToast('Не вдалося видалити склад');
+  }
+}
+
 
 /* ==== Telegram notifications ==== */
 async function sendTelegramMessage(text){
