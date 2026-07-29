@@ -1331,15 +1331,15 @@ async function sendTelegramMessage(text){
 
 function notifyEquipmentAdded(item){
   if(!notifySettings.notifyAdd) return;
-  sendTelegramMessage(`➕ <b>Додано техніку</b>\n${item.name}\nСклад: ${item.warehouse}`);
+  sendTelegramMessage(`➕ <b>Додано техніку</b>\n${item.name}\nС/н: ${item.serial || "—"}\nСклад: ${item.warehouse}`);
 }
 function notifyEquipmentTransferred(item, fromWarehouse, toWarehouse){
   if(!notifySettings.notifyTransfer) return;
-  sendTelegramMessage(`🔄 <b>Переміщення техніки</b>\n${item.name}\n${fromWarehouse} → ${toWarehouse}`);
+  sendTelegramMessage(`🔄 <b>Переміщення техніки</b>\n${item.name}\nС/н: ${item.serial || "—"}\n${fromWarehouse} → ${toWarehouse}`);
 }
 function notifyEquipmentDeleted(item){
   if(!notifySettings.notifyDelete) return;
-  sendTelegramMessage(`🗑 <b>Списано техніку</b>\n${item.name}\nСклад: ${item.warehouse}`);
+  sendTelegramMessage(`🗑 <b>Списано техніку</b>\n${item.name}\nС/н: ${item.serial || "—"}\nСклад: ${item.warehouse}`);
 }
 
 function openNotifySettings(){
